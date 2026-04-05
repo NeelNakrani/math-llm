@@ -4,30 +4,33 @@ We will prompt the model with the LaTeX problem to get the answers directly.
 """
 
 import os
-import re
 import sys
 from typing import Optional
 
 try:
     from .model_utility import load_text_generation_model
     from .base_solver import BaseSolver
+    from .prompts import DEFAULT_SYSTEM_PROMPT, extract_final_answer, get_zero_shot_prompt
 except ImportError:
     from model_utility import load_text_generation_model
     from base_solver import BaseSolver
+    from prompts import DEFAULT_SYSTEM_PROMPT, extract_final_answer, get_zero_shot_prompt
 
 try:
     sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-    from config import AIMO_MODEL_NAME, AIMO_MAX_NEW_TOKENS, AIMO_TEMPERATURE
+    from config import (
+        AIMO_MAX_NEW_TOKENS,
+        AIMO_MODEL_NAME,
+        AIMO_TEMPERATURE,
+        AIMO_TOP_P,
+        AIMO_USE_FEW_SHOT,
+    )
 except ImportError:
     AIMO_MODEL_NAME = os.getenv("AIMO_MODEL_NAME", "distilgpt2")
     AIMO_MAX_NEW_TOKENS = int(os.getenv("AIMO_MAX_NEW_TOKENS", "256"))
     AIMO_TEMPERATURE = float(os.getenv("AIMO_TEMPERATURE", "0.0"))
-
-
-DEFAULT_SYSTEM_PROMPT = (
-    "You are solving Olympiad-style math problems. "
-    "Reason carefully and end with a single non-negative integer answer."
-)
+    AIMO_TOP_P = float(os.getenv("AIMO_TOP_P", "0.95"))
+    AIMO_USE_FEW_SHOT = os.getenv("AIMO_USE_FEW_SHOT", "0").lower() in {"1", "true", "yes"}
 
 
 class ZeroShotBaseline(BaseSolver):
@@ -36,28 +39,14 @@ class ZeroShotBaseline(BaseSolver):
     without external tools.
     """
 
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(self, model_name: Optional[str] = None, use_few_shot: bool = False):
         name = model_name or AIMO_MODEL_NAME
         self.model = load_text_generation_model(name)
+        self.use_few_shot = use_few_shot or AIMO_USE_FEW_SHOT
+        self._last_raw_response = ""
 
     def _build_zero_shot_prompt(self, latex_problem: str) -> str:
-        return (
-            "Solve the following competition math problem.\n"
-            "Return the final answer as a single non-negative integer on the last line.\n\n"
-            f"Problem:\n{latex_problem}\n\n"
-            "Final answer:"
-        )
-
-    def _extract_final_answer(self, response_text: str) -> Optional[str]:
-        boxed_matches = re.findall(r"\\boxed\{(\d+)\}", response_text)
-        if boxed_matches:
-            return boxed_matches[-1]
-
-        integer_matches = re.findall(r"(?<!\d)(\d+)(?!\d)", response_text)
-        if integer_matches:
-            return integer_matches[-1]
-
-        return None
+        return get_zero_shot_prompt(latex_problem, use_few_shot=self.use_few_shot)
 
     def solve(self, problem_latex: str) -> Optional[str]:
         """
@@ -70,9 +59,10 @@ class ZeroShotBaseline(BaseSolver):
                 system_prompt=DEFAULT_SYSTEM_PROMPT,
                 max_new_tokens=AIMO_MAX_NEW_TOKENS,
                 temperature=AIMO_TEMPERATURE,
+                top_p=AIMO_TOP_P,
             )
-            self._last_raw_response = raw_response  # Store it for evaluation logging if needed
-            return self._extract_final_answer(raw_response)
+            self._last_raw_response = raw_response
+            return extract_final_answer(raw_response)
         except Exception as e:
             print(f"Error during model generation: {e}")
             self._last_raw_response = str(e)

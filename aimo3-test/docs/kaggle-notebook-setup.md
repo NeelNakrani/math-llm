@@ -15,33 +15,26 @@
 5. **Execution Cell Example**: 
    ```python
    import sys
-   import os
 
    # Point to where your solvers code lives either from git or dataset
    sys.path.append("/kaggle/working/repo-name") # Change based on setup
 
-   from experiments.evaluation import EvalLogger
-   from solvers.zero_shot_baseline import DEFAULT_MODEL_NAME, load_text_generation_model, _build_zero_shot_prompt, _extract_final_answer
-
-   # Standard kaggle structure
    import pandas as pd
+   from solvers.zero_shot_baseline import ZeroShotBaseline
 
    # Example data path
    test_df = pd.read_csv('/kaggle/input/predictive-mathematical-olympiad/train.csv').head()
 
-   # Initialize logger and model
-   logger = EvalLogger(log_dir="/kaggle/working/outputs")
-   model = load_text_generation_model(DEFAULT_MODEL_NAME)
+   # Initialize solver
+   solver = ZeroShotBaseline()
 
    submission = []
    for idx, row in test_df.iterrows():
        problem_id = row['id']
        latex_problem = row['problem']
-       
-       prompt = _build_zero_shot_prompt(latex_problem)
-       raw_response = model.generate(prompt, max_new_tokens=256)
-       pred = _extract_final_answer(raw_response)
-       
+
+       pred = solver.solve(latex_problem)
+
        submission.append({'id': problem_id, 'answer': pred if pred is not None else 0})
 
    pd.DataFrame(submission).to_csv('/kaggle/working/submission.csv', index=False)
