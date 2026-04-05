@@ -1,0 +1,84 @@
+**Yes, Kaggle has official MCP (Model Context Protocol) support specifically designed for tools like Google Antigravity.** This is exactly what you need for minimal manual coding.
+
+### Antigravity + Kaggle MCP Setup
+MCP is the open standard that lets Antigravity's Gemini-powered agent securely connect to external tools/APIs (shell, Git, databases, etc.) without you copy-pasting credentials or writing boilerplate. Kaggle maintains an official MCP server that lets the agent directly:
+- Download competition datasets
+- Manage files/notebooks
+- Handle authentication
+- Submit entries
+- Run other Kaggle API operations
+
+**How to connect it (super quick, <2 minutes):**
+1. Open your Antigravity project (point it at your local Kaggle working directory — it works great with your existing Python environment and libraries).
+2. In the Agent panel (Cmd + L), click the three dots → **MCP Servers**.
+3. Use the built-in MCP Store (or add via raw config in `~/.gemini/antigravity/mcp_config.json`) and search/add the official **Kaggle MCP**.
+4. Authenticate once (it handles Kaggle API keys securely).
+
+Once connected, you can just tell the agent things like:  
+“Use the Kaggle MCP to download the latest test set, run my solver on problem 42, and submit the answer.”  
+The agent will handle the API calls, file I/O, etc. automatically.
+
+**Other useful Antigravity MCPs / IDE tips (skip the generic Python libs you already have):**
+- **GitHub MCP** → version control your experiments without leaving the IDE.
+- **Local shell / file-system MCP** (wcgw or similar) → let the agent run inference scripts, manage outputs, or execute code in your local env.
+- **Docker MCP** (if you ever containerize) or **Playwright MCP** for any web scraping of math resources.
+- From antigravity.codes (the big directory): browse the 1,500+ MCPs + 500+ AI rules/workflows. There are ready-made math/Python/math-reasoning rules and workflows you can import directly — these are gold for this competition.
+
+Antigravity itself is the perfect “agent-first IDE” for your workflow: it’s a VS Code fork with native agent mode (Cmd + L). You describe what you want, the agent plans/executes/edits/tests, and you just review. Point it at your local folder and you’re good — no cloud dependency for your ML libs.
+
+### Competition Overview (AIMO Progress Prize 3)
+This is the third (and hardest) edition: **international/IMO-level math problems** written in LaTeX. Expect ~110 AIME-style problems across algebra, combinatorics, geometry, number theory. Answers are **non-negative integers** (usually 0–999 range).
+
+- **Input**: LaTeX problem statements (plus 10 reference problems with full solutions PDF provided in `/data`).
+- **Output**: For each problem, predict the single integer answer.
+- **Evaluation**: Accuracy (# problems solved correctly). Public LB (single run) + private LB (double run for stability; high inconsistency can hurt you). Prize threshold mentioned in rules is very high (~47/50 on both public + private for the overall winner).
+- **Submission**: Simple — generate a `submission.csv` (or equivalent) with problem ID + predicted answer. There’s an official starter/demo notebook: [ryanholbrook/aimo-3-submission-demo](https://www.kaggle.com/code/ryanholbrook/aimo-3-submission-demo).
+- **Timeline**: Entry deadline April 8, 2026 (very soon — perfect for testing your Antigravity setup right now). $2M+ prize pool.
+- **Rules highlight**: Open-source models encouraged; external data allowed but check rules; no internet during inference for submissions in most cases.
+
+You can test your full pipeline immediately on the 10 reference problems (they come with solutions).
+
+### Key Techniques & Models from Previous Editions (Highly Relevant for Prize 3)
+The winning approaches have converged on a very consistent, high-performing recipe. Prize 3 problems are harder, but the same stack scales well:
+
+1. **Base Models** (start here — all open & strong on math):
+   - DeepSeek-Math-7B (or latest variants) — the dominant base in Prize 1 & 2.
+   - Qwen2.5-Math series (very strong recently).
+   - Larger distilled R1-style models or Llama-3.1/4 math fine-tunes.
+
+2. **Core Technique: Tool-Integrated Reasoning (TIR)**  
+   The model doesn’t just output CoT — it writes and executes Python code (SymPy, numerical methods, etc.) inside a REPL for exact calculations. This is what pushed scores from mediocre to 29/50+.
+
+3. **Training Pipeline** (what winners actually did):
+   - **Prize 1 (Numina — 1st place, 29/50)**: 2-stage SFT on DeepSeekMath-7B. Stage 1: pure CoT. Stage 2: TIR (model learns to interleave reasoning + code). Used large synthetic math datasets + code-execution feedback. Inference: SC-TIR (Self-Consistency + TIR) — generate many candidates (N=48), run code exec (M=4 times), majority vote.
+   - **Prize 2 (NemoSkills/NVIDIA — 1st place)**: Massive OpenMathReasoning dataset (540K unique high-quality problems + 3.2M long CoT solutions + 1.7M TIR solutions). Reasoning-oriented training (SFT + DTO), then a “Generative Solution Selection” (GenSelect) model that picks the best candidate instead of simple voting. Efficiency tricks: quantization, better inference engines.
+
+4. **Inference-Time Tricks (huge score boosters, low effort)**:
+   - Generate 8–48+ solutions per problem (temperature sampling).
+   - Self-consistency + majority vote.
+   - Or train a small verifier/selector (GenSelect style).
+   - Rule-based post-processing (e.g., penalize overly long solutions, extract final integer cleanly).
+
+5. **Other strong ideas from top teams**:
+   - Outcome Reward Models (ORM) + weighted voting.
+   - Reinforcement learning on math trajectories (without full SFT).
+   - Branching/search methods or verification loops.
+   - Use the provided reference solutions + past AIMO/IMO/AIME datasets for fine-tuning or few-shot.
+
+**Public Resources to Feed Your Antigravity Agent**:
+- Prize 1 winner writeup & model: Hugging Face blog (NuminaMath 7B TIR) + their GitHub.
+- Prize 2 winning paper: arXiv 2504.16891 (full recipe + OpenMathReasoning dataset release — commercially permissive).
+- Kaggle discussion forums for both prior competitions (tons of write-ups, notebooks, and leaderboards).
+- AIMO3-specific: The AIMO3 Benchmark dataset shared in discussions (400 expert-level Olympiad problems from DeepMind IMO-Bench).
+- HF AI-MO organization and Numina repos.
+
+### Suggested First Steps with Antigravity (Minimal Coding)
+1. Create a new local project folder → open in Antigravity.
+2. Add Kaggle MCP + any shell/Git MCPs.
+3. Tell the agent: “Download the AIMO3 dataset using Kaggle MCP, load the reference problems, and set up a basic TIR inference pipeline with Qwen2.5-Math (or DeepSeek-Math) using my local environment. Generate solutions with self-consistency and output a submission file.”
+4. Iterate: “Improve the prompt for TIR”, “Add majority voting over 16 samples”, “Fine-tune on the reference + OpenMathReasoning subset”, etc.
+5. Test on reference problems first (you have ground truth), then submit.
+
+This setup should let you spend 90%+ of your time on strategy/experimentation instead of boilerplate. The agent can literally build the entire solver, run experiments, and submit for you.
+
+Let me know once you’ve connected the Kaggle MCP — I can help you craft the exact agent prompts for the first working pipeline or dig into any specific technique further. Good luck — this is a great competition to test the full agentic workflow! 🚀

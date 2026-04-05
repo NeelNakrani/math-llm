@@ -1,0 +1,18 @@
+{
+    "configurations": [
+        {
+            "name": "Python Debugger: Python File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "python": "C:\\D\\Kaggle competition\\venvs\\.venv\\Scripts\\python.exe"
+        },
+        {
+            "name": "Python Debugger: Python File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "python": "C:\\D\\Kaggle competition\\venvs\\.venv\\Scripts\\python.exe"
+        }
+    ]
+}

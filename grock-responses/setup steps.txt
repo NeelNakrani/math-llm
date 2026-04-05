@@ -1,0 +1,50 @@
+Adjusted Minimal Starting Path (No MCP Needed)
+Here's the simplest way to begin right now without getting sidetracked:
+
+Open Your Project Folder
+Create a clean local folder, e.g. ~/kaggle/aimo3-test
+In Antigravity: File → Open Folder and select that folder.
+This makes the entire folder visible to the agent.
+
+Open the Agent Panel
+Press Cmd + L (Mac) or Ctrl + L (Windows/Linux).
+This is your main chat with the agent — this is where 90% of your work will happen.
+
+Create a Project Context File (Highly Recommended)
+In the root of your folder, create a new file called GEMINI.md (or sometimes AGENTS.md or instructions.md — the agent usually respects GEMINI.md automatically).
+Paste something short like this into it:textProject: AIMO Progress Prize 3 (Kaggle Mathematical Olympiad)
+
+Goal: Build a strong solver using Tool-Integrated Reasoning (TIR) with Python + SymPy for exact integer answers.
+
+Rules for every response:
+- Always show a clear step-by-step plan first.
+- Use self-consistency: generate multiple solutions and majority vote when possible.
+- Prefer writing clean Python code that uses the code_execution REPL for verification.
+- Output final answers as non-negative integers only.
+- Keep code modular and easy to run locally.Save it. The agent will read this on every new conversation for consistency.
+
+First Agent Prompt (Copy-Paste This)
+Start a new chat in the Agent panel and paste:Project: AIMO Progress Prize 3 on Kaggle.
+I have opened the competition folder locally and already have all Python/ML libraries installed (including transformers, torch, sympy, etc.).
+First, create a basic folder structure: data/, solvers/, outputs/.
+Then set up a starter script (main.py or solver.py) that loads the reference problems (assume they will be placed in data/), uses a strong math model like Qwen2.5-Math or DeepSeek-Math for Tool-Integrated Reasoning, generates solutions with temperature sampling + self-consistency (at least 8–16 samples), extracts the final integer answer, and saves results to a submission-style CSV.
+Show the full plan first, then create the files step by step. Keep it simple and runnable in my local environment.The agent should generate the files directly in your workspace. Review them, ask for fixes if needed, then run the script yourself in your terminal.
+Quick Manual Kaggle Steps (You'll Do These Yourself for Now)
+Download the competition dataset manually from the Kaggle page (or via kaggle competitions download in your terminal if you have the CLI set up).
+Place the files in your data/ folder.
+After the agent generates a submission file, upload it manually on the Kaggle competition page.
+This is quick and keeps you unblocked.
+
+
+Extra Tips to Stay Focused and Get Good Results Fast
+
+Always ask for a plan first → "Show plan before executing" prevents the agent from doing too much at once.
+Use the Agent Manager (usually top bar or Cmd + E) to see ongoing tasks, artifacts, and previous conversations. It's useful when you want to review what the agent did.
+Skills folder (optional but powerful later): Create a subfolder called skills/ in your project. You can later drop in reusable prompt files (e.g., "tir_math_solver.md") so you can reference them with @skill-name.
+Command feature (nice bonus): Press Cmd + I / Ctrl + I anywhere in code to ask the agent to generate or fix a specific snippet inline.
+Test small: First focus only on the 10 reference problems (they have known answers). Once the pipeline works there, expand to the full test set.
+Iteration loop: Run → check output → tell the agent "Improve the extraction of the final answer because it's sometimes failing on problem X" → repeat. This is where Antigravity shines.
+
+This setup lets you move very quickly with almost zero manual coding. The agent will handle writing the solver, improving prompts, adding voting logic, etc., while you focus on strategy and reviewing results.
+Try the steps above (especially the first prompt) and let me know what happens — e.g., did the agent create the files successfully? Any errors? Or paste the output if you want me to help refine the next prompt.
+You're in a good spot — many people use Antigravity exactly like this (agent + local files + manual external steps) and get excellent productivity. Once you're comfortable, we can revisit MCPs if you want the agent to handle downloads/submissions automatically. Let's get your first working pipeline running!

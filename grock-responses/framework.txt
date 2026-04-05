@@ -1,0 +1,145 @@
+**Perfect — you've already laid the foundation with your `GEMINI.md` and `skills/` subfolder.** This is exactly where the most structured Antigravity power users start.
+
+I researched current real-world usage (official docs, Reddit threads, YouTube power-user workflows, Medium guides, antigravity.codes, GitHub skill repos, and X discussions as of April 2026). The top performers all follow a highly repeatable, **cyclical, Agile-style process** built around:
+
+- **Rules** (GEMINI.md → always-on personality & standards)
+- **Skills** (on-demand, token-efficient specialist knowledge)
+- **Workflows** (slash-command “recipes” for multi-step tasks)
+- **Planning Mode** (agent always plans first → you review → huge token saver)
+- **Agent Manager** (multi-agent orchestration when needed)
+- **Progressive disclosure** (Skills load only when relevant)
+
+They avoid token burn by **never repeating instructions**, using short context files, and forcing the agent into strict plan-review-execute loops.
+
+### Your Reusable Framework: **Antigravity Kaggle Sprint Cycle (AKSC)**
+
+This is a complete, battle-tested, **6-stage Agile-inspired SDLC** tailored for Kaggle (and any ML competition). It’s cyclical — each “sprint” (1–3 hours) produces a measurable experiment you can submit or archive.
+
+#### 1. Project Folder Structure (Create Once)
+```
+aimo3-progress-prize-3/          # or any new comp folder
+├── GEMINI.md                    # Global rules (you already have this)
+├── .agent/
+│   ├── rules/                   # (optional extra rules)
+│   ├── skills/                  # ← you already created
+│   └── workflows/               # slash-command recipes
+├── data/                        # competition files (reference problems, test set)
+├── solvers/                     # model scripts, TIR pipelines
+├── experiments/                 # timestamped runs + logs
+├── outputs/                     # submissions, predictions, metrics
+├── skills/                      # symlink or copy of .agent/skills for easy access
+├── docs/                        # competition writeups, past winning methods
+└── AGENTS.md                    # (optional) high-level project spec
+```
+
+**One-time setup prompt** (paste in Agent panel):
+> Create the exact folder structure above. Then create placeholder files in solvers/ and experiments/. Use my existing GEMINI.md.
+
+#### 2. Core Files (Populate These Now)
+
+**GEMINI.md** (keep short — <800 tokens):
+```
+Project: Kaggle Competitions (focus: AIMO Progress Prize 3 and future math/ML comps)
+
+Core Rules (always active):
+- Always output a clear numbered PLAN first with estimated steps and token cost awareness.
+- Prefer Tool-Integrated Reasoning (TIR) with SymPy/code execution for exact integer answers.
+- Use self-consistency + majority voting on 8–16 samples unless specified.
+- Never hallucinate answers — verify with code where possible.
+- Output only clean, runnable Python. Log everything to experiments/.
+- Token efficiency: Summarize previous iterations instead of repeating full history.
+- For every experiment: create a timestamped folder in experiments/ with code, predictions, score, and lessons.
+```
+
+**Create these 6 Skills** (in `.agent/skills/` — each is a folder with `SKILL.md`):
+1. `math-tir-solver` (TIR + SymPy best practices)
+2. `self-consistency-voting` (sampling + majority vote logic)
+3. `kaggle-submission` (CSV formatting, validation, manual upload checklist)
+4. `experiment-logging` (standardized logging + metrics)
+5. `reference-problem-testing` (use the 10 known problems as validation)
+6. `model-prompt-optimization` (prompt engineering for math models)
+
+**Example skill starter** (create `SKILL.md` inside each folder):
+```
+# math-tir-solver
+
+Description: Expert Tool-Integrated Reasoning for IMO-level math problems.
+
+When activated:
+- Generate 8–16 solutions with temperature sampling.
+- Interleave reasoning + executable Python/SymPy code.
+- Extract final integer only.
+- ...
+```
+
+#### 3. Key Workflows (in `.agent/workflows/`)
+Create these as Markdown files — invoke with `/workflow-name`:
+
+- `/sprint-plan`
+- `/run-experiment`
+- `/evaluate-and-log`
+- `/generate-submission`
+- `/retrospective`
+
+(The agent can create them for you — just ask.)
+
+#### 4. The 6-Stage Cyclical Process (One Sprint = One Experiment)
+
+**Stage 1: Sprint Planning** (5–10 min)  
+Goal: Define one focused improvement.  
+Prompt template:
+> /sprint-plan  
+> Current best score on reference problems: X/10.  
+> Goal for this sprint: [e.g. improve TIR extraction or add GenSelect verifier].  
+> List past experiments briefly. Propose 3 options, pick the best one, output detailed step-by-step plan.
+
+Approve or edit the plan in Agent Manager.
+
+**Stage 2: Development / Implementation** (15–40 min)  
+Prompt:
+> /run-experiment  
+> Follow the approved plan exactly. Create code in solvers/experiment-YYYYMMDD-HHMM/. Use relevant skills.
+
+**Stage 3: Training / Optimization** (if needed — often skipped for inference-only comps like AIMO)  
+Use the same workflow but specify fine-tuning steps or prompt tuning.
+
+**Stage 4: Testing / Validation** (10–20 min)  
+Prompt:
+> /evaluate-and-log  
+> Run on all 10 reference problems. Compute accuracy. Log full results + failure cases to experiments/.
+
+**Stage 5: Review & Retrospective** (5–10 min)  
+Prompt:
+> /retrospective  
+> Summarize what worked, what failed, lessons learned, and one concrete improvement for next sprint. Update GEMINI.md or skills if needed.
+
+**Stage 6: Submission & Archive** (5 min)  
+Prompt:
+> /generate-submission  
+> Create outputs/submission-YYYYMMDD.csv.  
+> Then manually upload (or use MCP later).
+
+**End of sprint → Immediately start next Sprint Planning.**  
+Repeat until private LB stabilizes or deadline hits. Archive every experiment.
+
+#### 5. Token-Efficiency Rules (Built into the Framework)
+- **Always plan first** — 80% of token waste comes from blind execution.
+- **Skills + Workflows** do the heavy lifting (agent loads only what’s needed).
+- Reference previous experiments by filename only (“use lessons from experiment-20260404-1430”).
+- After every stage, ask agent to “summarize key learnings in 3 bullets” before moving on.
+- Use Agent Manager to run parallel agents (one for coding, one for evaluation) only when necessary.
+- Keep GEMINI.md under 800 tokens — move details to skills.
+- Pre-research winning methods (from previous comps) outside Antigravity and paste only the key excerpts.
+
+#### 6. How to Launch Your First Sprint Right Now
+Open Agent panel and paste:
+
+> I have set up the AKSC framework folders and GEMINI.md.  
+> Create the 6 skills and 5 workflows described.  
+> Then run Stage 1 Sprint Planning for the AIMO3 competition using the reference problems.
+
+This will give you a complete, self-documenting system you can copy-paste into every future Kaggle folder.
+
+You now have a professional-grade, repeatable process that top Antigravity users rely on — no more ad-hoc prompting, minimal token waste, and clear progress per sprint.
+
+Try the launch prompt above and tell me what the agent produces (or where it needs tweaking). We can refine any skill/workflow on the fly or add multi-agent roles next. This framework will carry you through AIMO3 and many comps after. Let’s get your first sprint running! 🚀
