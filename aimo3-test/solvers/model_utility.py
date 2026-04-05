@@ -3,14 +3,21 @@ Utility helpers for loading local text-generation models used by solver baseline
 """
 
 import os
-
+from typing import Optional, Any, Dict
 
 class TextGenerationModel:
-    def __init__(self, model, tokenizer):
+    """
+    A unified wrapper for a Hugging Face text-generation model and its tokenizer.
+    """
+    def __init__(self, model: Any, tokenizer: Any):
         self.model = model
         self.tokenizer = tokenizer
 
-    def _build_input_text(self, prompt, system_prompt=None):
+    def _build_input_text(self, prompt: str, system_prompt: Optional[str] = None) -> str:
+        """
+        Constructs the final input string by applying the tokenizer's chat template
+        if available, otherwise falls back to a simple string concatenation.
+        """
         chat_template = getattr(self.tokenizer, "chat_template", None)
         if hasattr(self.tokenizer, "apply_chat_template") and chat_template:
             messages = []
@@ -32,12 +39,15 @@ class TextGenerationModel:
 
     def generate(
         self,
-        prompt,
-        system_prompt=None,
-        max_new_tokens=256,
-        temperature=0.0,
-        top_p=0.95,
-    ):
+        prompt: str,
+        system_prompt: Optional[str] = None,
+        max_new_tokens: int = 256,
+        temperature: float = 0.0,
+        top_p: float = 0.95,
+    ) -> str:
+        """
+        Generates text output from the underlying model based on the given prompt.
+        """
         import torch
 
         input_text = self._build_input_text(prompt, system_prompt=system_prompt)
@@ -47,7 +57,7 @@ class TextGenerationModel:
         model_inputs = {key: value.to(device) for key, value in model_inputs.items()}
 
         do_sample = temperature > 0.0
-        generation_kwargs = {
+        generation_kwargs: Dict[str, Any] = {
             "max_new_tokens": max_new_tokens,
             "do_sample": do_sample,
             "pad_token_id": self.tokenizer.pad_token_id,
@@ -65,11 +75,14 @@ class TextGenerationModel:
 
 
 def load_text_generation_model(
-    model_name,
-    device_map=None,
-    torch_dtype="auto",
-    trust_remote_code=False,
-):
+    model_name: str,
+    device_map: Optional[str] = None,
+    torch_dtype: str = "auto",
+    trust_remote_code: bool = False,
+) -> TextGenerationModel:
+    """
+    Loads a pretrained causal language model and tokenizer from Hugging Face.
+    """
     try:
         from transformers import AutoModelForCausalLM, AutoTokenizer
     except ImportError as exc:
@@ -85,7 +98,15 @@ def load_text_generation_model(
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    resolved_device_map = device_map or os.getenv("AIMO_DEVICE_MAP", "auto")
+    try:
+        # Import centralized config if available
+        import sys
+        sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+        from config import AIMO_DEVICE_MAP
+        resolved_device_map = device_map or AIMO_DEVICE_MAP
+    except ImportError:
+        resolved_device_map = device_map or os.getenv("AIMO_DEVICE_MAP", "auto")
+
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
         torch_dtype=torch_dtype,

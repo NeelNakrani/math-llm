@@ -3,95 +3,77 @@ A simple zero-shot baseline for AIMO3 testing.
 We will prompt the model with the LaTeX problem to get the answers directly.
 """
 
-import csv
 import os
 import re
 import sys
+from typing import Optional
 
 try:
     from .model_utility import load_text_generation_model
+    from .base_solver import BaseSolver
 except ImportError:
     from model_utility import load_text_generation_model
+    from base_solver import BaseSolver
 
-# Attempt to load logger
 try:
-    from experiments.evaluation import EvalLogger
-except ImportError:
-    # Handle direct execution from inside solvers/ dir
     sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-    from experiments.evaluation import EvalLogger
+    from config import AIMO_MODEL_NAME, AIMO_MAX_NEW_TOKENS, AIMO_TEMPERATURE
+except ImportError:
+    AIMO_MODEL_NAME = os.getenv("AIMO_MODEL_NAME", "distilgpt2")
+    AIMO_MAX_NEW_TOKENS = int(os.getenv("AIMO_MAX_NEW_TOKENS", "256"))
+    AIMO_TEMPERATURE = float(os.getenv("AIMO_TEMPERATURE", "0.0"))
 
 
-DEFAULT_MODEL_NAME = os.getenv("AIMO_MODEL_NAME", "distilgpt2")
 DEFAULT_SYSTEM_PROMPT = (
     "You are solving Olympiad-style math problems. "
     "Reason carefully and end with a single non-negative integer answer."
 )
 
 
-def _build_zero_shot_prompt(latex_problem):
-    return (
-        "Solve the following competition math problem.\n"
-        "Return the final answer as a single non-negative integer on the last line.\n\n"
-        f"Problem:\n{latex_problem}\n\n"
-        "Final answer:"
-    )
+class ZeroShotBaseline(BaseSolver):
+    """
+    Zero-shot LLM approach passing the prompt directly to the underlying model
+    without external tools.
+    """
 
+    def __init__(self, model_name: Optional[str] = None):
+        name = model_name or AIMO_MODEL_NAME
+        self.model = load_text_generation_model(name)
 
-def _extract_final_answer(response_text):
-    boxed_matches = re.findall(r"\\boxed\{(\d+)\}", response_text)
-    if boxed_matches:
-        return boxed_matches[-1]
+    def _build_zero_shot_prompt(self, latex_problem: str) -> str:
+        return (
+            "Solve the following competition math problem.\n"
+            "Return the final answer as a single non-negative integer on the last line.\n\n"
+            f"Problem:\n{latex_problem}\n\n"
+            "Final answer:"
+        )
 
-    integer_matches = re.findall(r"(?<!\d)(\d+)(?!\d)", response_text)
-    if integer_matches:
-        return integer_matches[-1]
+    def _extract_final_answer(self, response_text: str) -> Optional[str]:
+        boxed_matches = re.findall(r"\\boxed\{(\d+)\}", response_text)
+        if boxed_matches:
+            return boxed_matches[-1]
 
-    return None
+        integer_matches = re.findall(r"(?<!\d)(\d+)(?!\d)", response_text)
+        if integer_matches:
+            return integer_matches[-1]
 
-def run_zero_shot_eval(filepath="../data/reference.csv"):
-    log_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "outputs"))
-    eval_logger = EvalLogger(log_dir=log_dir)
-    eval_logger.logger.info(f"Loading data from {filepath}...")
-    
-    if not os.path.exists(filepath):
-        eval_logger.logger.error(f"Data file {filepath} not found.")
-        return
+        return None
 
-    try:
-        model = load_text_generation_model(DEFAULT_MODEL_NAME)
-    except Exception as exc:
-        eval_logger.logger.error(f"Unable to load model '{DEFAULT_MODEL_NAME}'.")
-        eval_logger.logger.error(f"Details: {exc}")
-        return
-
-    with open(filepath, 'r', encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            problem_id = row['id']
-            latex_problem = row['problem']
-            expected_answer = str(row['answer']).strip()
-
-            prompt = _build_zero_shot_prompt(latex_problem)
-            raw_response = model.generate(
+    def solve(self, problem_latex: str) -> Optional[str]:
+        """
+        Prompts the model with the problem text and extracts the final integer answer.
+        """
+        prompt = self._build_zero_shot_prompt(problem_latex)
+        try:
+            raw_response = self.model.generate(
                 prompt,
                 system_prompt=DEFAULT_SYSTEM_PROMPT,
-                max_new_tokens=int(os.getenv("AIMO_MAX_NEW_TOKENS", "256")),
-                temperature=float(os.getenv("AIMO_TEMPERATURE", "0.0")),
+                max_new_tokens=AIMO_MAX_NEW_TOKENS,
+                temperature=AIMO_TEMPERATURE,
             )
-            predicted_answer = _extract_final_answer(raw_response)
-
-            is_correct = predicted_answer == expected_answer
-            eval_logger.log_problem(
-                problem_id=problem_id, 
-                expected=expected_answer, 
-                predicted=predicted_answer, 
-                is_correct=is_correct,
-                raw_response=raw_response
-            )
-
-    summary = eval_logger.save_summary()
-    return summary["correct"], summary["total"]
-
-if __name__ == "__main__":
-    run_zero_shot_eval("aimo3-test/data/smoke_test.csv")
+            self._last_raw_response = raw_response  # Store it for evaluation logging if needed
+            return self._extract_final_answer(raw_response)
+        except Exception as e:
+            print(f"Error during model generation: {e}")
+            self._last_raw_response = str(e)
+            return None
